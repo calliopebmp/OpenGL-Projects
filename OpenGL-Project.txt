@@ -1,0 +1,158 @@
+#include <GL/glut.h>
+#include <math.h>
+
+// Center of rotation and rotation axis
+double center_x = 0, center_y = 0, center_z = -70, axis_x = 1, axis_y = 2, axis_z = 2;
+
+// Current edge length of the cube
+double edge = 5;
+
+// Flag to indicate if the cube is growing or shrinking
+int grow = 1;
+
+// Current index in the edge fluctuation array
+int edge_index = 0;
+
+// Array of edge lengths for fluctuation
+double edge_fluctuation[] = { 1, 1.05, 1.10, 1.15, 1.20, 1.25, 1.30, 1.35, 1.40, 1.45, 1.50, 1.55, 1.60, 1.65, 1.70, 1.75, 1.80, 1.85, 1.90, 1.95, 2.00, 1.95, 1.90, 1.85, 1.80, 1.75, 1.70, 1.65, 1.60, 1.55, 1.50, 1.45, 1.40, 1.35, 1.30, 1.25, 1.20, 1.15, 1.10, 1.05, 1 };
+
+GLfloat colors[][3] = {
+    {1.0f, 0.0f, 0.0f},   // Red
+    {0.0f, 1.0f, 0.0f},   // Green
+    {0.0f, 0.0f, 1.0f},   // Blue
+    {1.0f, 1.0f, 0.0f},   // Yellow
+    {1.0f, 0.0f, 1.0f},   // Magenta
+    {0.0f, 1.0f, 1.0f}    // Cyan
+};
+
+
+//Create a display list for drawing a square
+void createDisplayList() {
+    glNewList(1, GL_COMPILE);
+    glBegin(GL_QUADS);
+    glVertex2f(-0.5f, -0.5f);
+    glVertex2f(-0.5f, 0.5f);
+    glVertex2f(0.5f, 0.5f);
+    glVertex2f(0.5f, -0.5f);
+    glEnd();
+    glEndList();
+}
+
+// Display callback function
+void display(void)
+{
+    // Clear the buffer
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    // Set the projection matrix
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    gluPerspective(60, 1, 1, 1000);
+
+    // Set the modelview matrix
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    gluLookAt(0, 0, 100, 0, 0, 0, 0, 1, 0);
+
+    // Apply rotation and translation to the modelview matrix
+    glTranslatef(center_x, center_y, center_z);
+    glRotatef(glutGet(GLUT_ELAPSED_TIME) * 0.05, axis_x, axis_y, axis_z);
+    glTranslatef(-center_x, -center_y, -center_z);
+
+    // Apply scaling to the modelview matrix
+    glScalef(edge * edge_fluctuation[edge_index], edge * edge_fluctuation[edge_index], edge * edge_fluctuation[edge_index]);
+
+    // Draw the cube
+    glBegin(GL_QUADS);
+    glColor3fv(colors[0]);  // Face 1: Red
+    glVertex3f(-0.5f, -0.5f, -0.5f);
+    glVertex3f(-0.5f, 0.5f, -0.5f);
+    glVertex3f(0.5f, 0.5f, -0.5f);
+    glVertex3f(0.5f, -0.5f, -0.5f);
+
+    glColor3fv(colors[1]);  // Face 2: Green
+    glVertex3f(-0.5f, -0.5f, 0.5f);
+    glVertex3f(-0.5f, 0.5f, 0.5f);
+    glVertex3f(0.5f, 0.5f, 0.5f);
+    glVertex3f(0.5f, -0.5f, 0.5f);
+
+    glColor3fv(colors[2]);  // Face 3: Blue
+    glVertex3f(-0.5f, -0.5f, -0.5f);
+    glVertex3f(-0.5f, -0.5f, 0.5f);
+    glVertex3f(-0.5f, 0.5f, 0.5f);
+    glVertex3f(-0.5f, 0.5f, -0.5f);
+
+    glColor3fv(colors[3]);  // Face 4: Yellow
+    glVertex3f(0.5f, -0.5f, -0.5f);
+    glVertex3f(0.5f, -0.5f, 0.5f);
+    glVertex3f(0.5f, 0.5f, 0.5f);
+    glVertex3f(0.5f, 0.5f, -0.5f);
+
+    glColor3fv(colors[4]);  // Face 5: Magenta
+    glVertex3f(-0.5f, -0.5f, -0.5f);
+    glVertex3f(-0.5f, -0.5f, 0.5f);
+    glVertex3f(0.5f, -0.5f, 0.5f);
+    glVertex3f(0.5f, -0.5f, -0.5f);
+
+    glColor3fv(colors[5]);  // Face 6: Cyan
+    glVertex3f(-0.5f, 0.5f, -0.5f);
+    glVertex3f(-0.5f, 0.5f, 0.5f);
+    glVertex3f(0.5f, 0.5f, 0.5f);
+    glVertex3f(0.5f, 0.5f, -0.5f);
+
+    glEnd();
+
+
+    // Swap buffers
+    glutSwapBuffers();
+}
+
+// Timer callback function
+void timer(int value)
+{
+    // Update the edge length based on the grow flag and the current index in the edge fluctuation array
+    if (grow)
+    {
+        edge *= edge_fluctuation[edge_index];
+        if (edge_index < sizeof(edge_fluctuation) / sizeof(double) - 1)
+            edge_index++;
+        else
+            grow = 0;
+    }
+    else
+    {
+        edge /= edge_fluctuation[edge_index];
+        if (edge_index > 0)
+            edge_index--;
+        else
+            grow = 1;
+    }
+
+    // Redisplay the scene
+    glutPostRedisplay();
+
+    // Set the timer for the next update
+    glutTimerFunc(50, timer, 0);
+}
+
+int main(int argc, char* argv[])
+{
+    // Initialize GLUT
+    glutInit(&argc, argv);
+    glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB | GLUT_DEPTH);
+    glutInitWindowSize(500, 500);
+    glutCreateWindow("Cube Rotation and Scaling");
+
+    // Register callback functions
+    glutDisplayFunc(display);
+    glutTimerFunc(50, timer, 0);
+
+    // Enable depth testing and set background color
+    glEnable(GL_DEPTH_TEST);
+    glClearColor(0.0, 0.0, 0.0, 0.0);
+
+    // Enter GLUT event loop
+    glutMainLoop();
+
+    return 0;
+}
